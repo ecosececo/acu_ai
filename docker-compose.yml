@@ -1,0 +1,80 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: acu_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-acu_chatbot}
+      POSTGRES_USER: ${POSTGRES_USER:-acu_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-acu_secret_123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-acu_user} -d ${POSTGRES_DB:-acu_chatbot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - acu_network
+
+  llm:
+    image: ollama/ollama:latest
+    container_name: acu_ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        reservations:
+          memory: 4G
+    networks:
+      - acu_network
+    # GPU support (uncomment for NVIDIA GPU)
+    # runtime: nvidia
+    # environment:
+    #   - NVIDIA_VISIBLE_DEVICES=all
+
+  webapp:
+    build:
+      context: ./webapp
+      dockerfile: Dockerfile
+    container_name: acu_webapp
+    restart: unless-stopped
+    environment:
+      - DEBUG=${DEBUG:-True}
+      - SECRET_KEY=${SECRET_KEY:-django-insecure-dev-key-change-in-production}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-acu_user}:${POSTGRES_PASSWORD:-acu_secret_123}@db:5432/${POSTGRES_DB:-acu_chatbot}
+      - OLLAMA_BASE_URL=http://llm:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-mistral:7b}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./webapp:/app
+      - static_data:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      llm:
+        condition: service_started
+    networks:
+      - acu_network
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+
+volumes:
+  postgres_data:
+  ollama_data:
+  static_data:
+
+networks:
+  acu_network:
+    driver: bridge
