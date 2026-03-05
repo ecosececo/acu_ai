@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ACU AI Assistant - Chat{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">🎓</span>
+                <span class="logo-text">ACU AI</span>
+            </div>
+            <button class="new-chat-btn" id="newChatBtn">
+                <span>+</span> New Chat
+            </button>
+        </div>
+        <div class="chat-history" id="chatHistory">
+            <div class="history-title">Recent Chats</div>
+            <div class="history-list" id="historyList">
+                <!-- Chat history items will be loaded here -->
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="status-indicator" id="statusIndicator">
+                <span class="status-dot online"></span>
+                <span class="status-text">Connected</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-main">
+        <header class="chat-header">
+            <h1>ACU AI Assistant</h1>
+            <p class="subtitle">Acibadem University Information System</p>
+        </header>
+
+        <div class="messages-container" id="messagesContainer">
+            <div class="messages" id="messages">
+                <!-- Welcome message -->
+                <div class="message assistant">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        <div class="message-text">
+                            Merhaba! Ben ACU AI Assistant. Acibadem Üniversitesi hakkında sorularınızı yanıtlamak için buradayım.
+                            <br><br>
+                            Size nasıl yardımcı olabilirim?
+                            <ul class="suggestions">
+                                <li>Bölümler ve programlar hakkında bilgi</li>
+                                <li>Ders içerikleri ve müfredat</li>
+                                <li>Kampüs ve olanaklar</li>
+                                <li>Başvuru ve kayıt süreçleri</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="chat-input-area">
+            <form class="input-form" id="chatForm">
+                {% csrf_token %}
+                <div class="input-wrapper">
+                    <textarea
+                        id="userInput"
+                        placeholder="Mesajınızı yazın..."
+                        rows="1"
+                        maxlength="4000"
+                    ></textarea>
+                    <button type="submit" id="sendBtn" class="send-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span class="char-count"><span id="charCount">0</span>/4000</span>
+                    <span class="hint">Enter to send, Shift+Enter for new line</span>
+                </div>
+            </form>
+        </footer>
+    </main>
+</div>
+
+<!-- Loading spinner template -->
+<template id="loadingTemplate">
+    <div class="message assistant loading">
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}
